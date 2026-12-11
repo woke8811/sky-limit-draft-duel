@@ -12,11 +12,17 @@
 "use strict";
 
 /* In Node (tests) pull the dataset in; in the browser data.js already
- * ran first and ROLES / CHAMPIONS / CHAMP_BY_ID are script-level globals. */
+ * ran first and ROLES / CHAMPIONS / CHAMP_BY_ID are script-level globals.
+ * NOTE: must NOT use `var ROLES = ...` here — a global `var` with the same
+ * name as data.js's `const` is a SyntaxError in browsers and kills this
+ * whole script. Assign onto globalThis instead (Node only). */
 if (typeof module !== "undefined" && module.exports) {
   var _d = require("./data.js");
-  var ROLES = _d.ROLES, CHAMPIONS = _d.CHAMPIONS, CHAMP_BY_ID = _d.CHAMP_BY_ID;
-  var totalPower = _d.totalPower, champsByRole = _d.champsByRole;
+  globalThis.ROLES = _d.ROLES;
+  globalThis.CHAMPIONS = _d.CHAMPIONS;
+  globalThis.CHAMP_BY_ID = _d.CHAMP_BY_ID;
+  globalThis.totalPower = _d.totalPower;
+  globalThis.champsByRole = _d.champsByRole;
 }
 
 function synergyScore(team) {
