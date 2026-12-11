@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Draft Duel — a League of Legends-inspired draft mini-game</title>
+<meta name="description" content="Draft Duel: pick a 5-champion team, out-draft the AI, and test your champion knowledge. A Cloud9 x JetBrains Sky's The Limit hackathon entry (Category 3: Event Mini Game).">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">&#9876;</span>
+    <div>
+      <h1>DRAFT DUEL</h1>
+      <p class="tagline">Out-draft the AI. Own the Rift-style arena. A League of Legends&ndash;inspired mini-game.</p>
+    </div>
+  </div>
+  <div class="scoreboard" id="scoreboard" aria-label="Session record">
+    <span title="Draft wins">🏆 <b id="sb-wins">0</b>W</span>
+    <span title="Draft losses">💥 <b id="sb-losses">0</b>L</span>
+    <span title="Best win streak">🔥 <b id="sb-streak">0</b> streak</span>
+    <span title="Quiz best score">🧠 Quiz best: <b id="sb-quiz">0</b></span>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Game modes">
+  <button class="tab active" data-tab="draft" role="tab" aria-selected="true">⚔️ Draft Duel</button>
+  <button class="tab" data-tab="quiz" role="tab" aria-selected="false">❓ Champion Quiz</button>
+  <button class="tab" data-tab="codex" role="tab" aria-selected="false">📖 Champion Codex</button>
+  <button class="tab" data-tab="about" role="tab" aria-selected="false">ℹ️ About</button>
+</nav>
+
+<main>
+  <!-- ============ DRAFT MODE ============ -->
+  <section id="tab-draft" class="panel active" role="tabpanel">
+    <div class="draft-intro">
+      <h2>Draft your team of five</h2>
+      <p>Pick <b>one champion per role</b>. The AI has <b>already locked its team</b> — you can see
+      it on the right, so hunt for counter-picks (cards marked ⚔️ counter the enemy in that lane).
+      Then simulate the match: lane matchups, team synergy and raw power decide the odds, and the
+      win probability is shown <i>before</i> you simulate — a good draft beats a lucky one.</p>
+      <div class="draft-actions">
+        <button id="btn-random" class="btn ghost">🎲 Random team</button>
+        <button id="btn-new-opponent" class="btn ghost">🔄 New opponent</button>
+        <button id="btn-clear" class="btn ghost">↺ Clear draft</button>
+        <button id="btn-simulate" class="btn primary" disabled>▶ Simulate match</button>
+      </div>
+    </div>
+
+    <div class="teams">
+      <div class="team" id="player-team">
+        <h3>Your team <span class="team-power" id="player-power"></span></h3>
+        <div class="slots" id="player-slots"></div>
+        <div class="team-stats" id="player-synergy"></div>
+      </div>
+      <div class="vs" aria-hidden="true">VS</div>
+      <div class="team" id="ai-team">
+        <h3>AI team <span class="team-power" id="ai-power"></span></h3>
+        <div class="slots" id="ai-slots"></div>
+        <div class="team-stats" id="ai-synergy"></div>
+      </div>
+    </div>
+
+    <div class="winprob" id="winprob" hidden>
+      <label>Your win probability</label>
+      <div class="prob-bar"><div class="prob-fill" id="prob-fill"></div><span id="prob-text"></span></div>
+      <p class="prob-note" id="prob-note"></p>
+    </div>
+
+    <div class="result" id="result" hidden></div>
+
+    <h3 class="pool-title">Champion pool <span class="pool-hint">— click a card to draft it into its role slot</span></h3>
+    <div class="filters" id="role-filters" role="group" aria-label="Filter by role">
+      <button class="chip active" data-role="All">All</button>
+      <button class="chip" data-role="Top">Top</button>
+      <button class="chip" data-role="Jungle">Jungle</button>
+      <button class="chip" data-role="Mid">Mid</button>
+      <button class="chip" data-role="ADC">ADC</button>
+      <button class="chip" data-role="Support">Support</button>
+    </div>
+    <div class="pool" id="pool"></div>
+  </section>
+
+  <!-- ============ QUIZ MODE ============ -->
+  <section id="tab-quiz" class="panel" role="tabpanel">
+    <div class="draft-intro">
+      <h2>Guess the champion</h2>
+      <p>10 rounds. Each round gives up to 3 hints — answer early for more points
+      (100 / 70 / 40). Hints reveal role &amp; class, then a riddle, then the stat profile.</p>
+      <div class="draft-actions">
+        <button id="btn-quiz-start" class="btn primary">▶ Start quiz</button>
+        <span class="quiz-status" id="quiz-status"></span>
+      </div>
+    </div>
+    <div class="quiz-box" id="quiz-box" hidden>
+      <div class="quiz-head">
+        <span id="quiz-round"></span>
+        <span id="quiz-score"></span>
+      </div>
+      <div class="quiz-hints" id="quiz-hints"></div>
+      <button id="btn-quiz-hint" class="btn ghost">💡 Reveal another hint (−30 pts)</button>
+      <div class="quiz-options" id="quiz-options"></div>
+      <p class="quiz-feedback" id="quiz-feedback"></p>
+      <button id="btn-quiz-next" class="btn primary" hidden>Next champion →</button>
+    </div>
+    <div class="result" id="quiz-result" hidden></div>
+  </section>
+
+  <!-- ============ CODEX ============ -->
+  <section id="tab-codex" class="panel" role="tabpanel">
+    <h2>Champion Codex</h2>
+    <p>All 24 original champions. Click any card for full details, counters and synergy tags.</p>
+    <div class="filters" id="codex-filters" role="group" aria-label="Filter codex by role">
+      <button class="chip active" data-role="All">All</button>
+      <button class="chip" data-role="Top">Top</button>
+      <button class="chip" data-role="Jungle">Jungle</button>
+      <button class="chip" data-role="Mid">Mid</button>
+      <button class="chip" data-role="ADC">ADC</button>
+      <button class="chip" data-role="Support">Support</button>
+    </div>
+    <div class="pool" id="codex-pool"></div>
+    <div class="detail" id="champ-detail" hidden></div>
+  </section>
+
+  <!-- ============ ABOUT ============ -->
+  <section id="tab-about" class="panel" role="tabpanel">
+    <h2>About Draft Duel</h2>
+    <p><b>Draft Duel</b> is an entry for the <b>Cloud9 x JetBrains: Sky&rsquo;s The Limit Hackathon 2026</b>
+    (Category 3: Event Mini Game), built for fans to play at a Cloud9 booth or event.</p>
+    <h3>How the simulation works</h3>
+    <ul>
+      <li><b>Lane matchups (biggest factor):</b> each champion counters 2–3 others. Winning your lane swings the odds ±6&nbsp;points per lane.</li>
+      <li><b>Team synergy:</b> champions sharing a strategy tag (dive, poke, teamfight, split-push, pick, siege, protect, engage) add +2&nbsp;points per shared tag.</li>
+      <li><b>Raw power:</b> the difference in total team power (damage, control, mobility, durability) nudges the odds.</li>
+      <li><b>Chaos:</b> every match has a ±5&nbsp;point swing — even a perfect draft can throw, just like a real game.</li>
+    </ul>
+    <h3>Original characters, not Riot assets</h3>
+    <p>Per the hackathon rules, games inspired by a Riot title must use <b>original names, artwork,
+    assets and presentation rather than recreating Riot content</b>. Every champion here is an
+    original character (name, art = emoji + CSS, stats, hints). The draft mechanics are inspired by
+    League of Legends, but no Riot champion names, art, lore or assets are used.</p>
+    <h3>Data</h3>
+    <p>Champion stats are a static, hand-tuned dataset shipped with the game, so it runs fully
+    offline. Official GRID esports data is <b>optional</b> for this category: Riot Games Open Access
+    (powered by GRID) is a free, self-serve programme — sign up, generate an API key, and use the
+    Central Data Feed / Series State API (live data delayed 5 minutes, non-commercial use). A future
+    version could swap the static win-rate table for real pro-play pick/ban rates from that feed.
+    See <code>README.md</code> for details.</p>
+    <h3>Built with JetBrains</h3>
+    <p>Built with the JetBrains AI coding agent <b>Junie</b> inside a JetBrains IDE (WebStorm),
+    following the Junie agent workflow documented in <code>AI_SHOWCASE.md</code> and
+    <code>.junie/workflow.md</code>. No build step, no server, no keys — open
+    <code>index.html</code> and play.</p>
+    <p class="fineprint">Draft Duel is an unofficial fan-made mini-game for a hackathon. It is not
+    affiliated with, endorsed by, or connected to Riot Games, League of Legends, Cloud9, JetBrains
+    or GRID. League of Legends is a trademark of Riot Games, Inc.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Draft Duel · Sky&rsquo;s The Limit Hackathon 2026 · Category 3 (Event Mini Game) · MIT licensed ·
+  <a href="https://cloud9.devpost.com/" target="_blank" rel="noopener">cloud9.devpost.com</a></p>
+</footer>
+
+<script src="data.js"></script>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
